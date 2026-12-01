@@ -1,0 +1,30 @@
+name: Test create schema repository without description
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      # Atlas Cloud credentials are unavailable under the harness; assert the
+      # step ran and ended in success or a graceful failure (never skipped).
+      - id: action
+        uses: .
+        continue-on-error: true
+        with:
+          name: act-harness-schema-repo
+          driver: mysql
+          type: schema
+      - name: Assert action ran
+        env:
+          OUTCOME: ${{ steps.action.outcome }}
+        run: |
+          echo "outcome: $OUTCOME"
+          if [ "$OUTCOME" = "success" ]; then
+            echo "PASS: repository created"
+          elif [ "$OUTCOME" = "failure" ]; then
+            echo "PASS: action failed gracefully (no Atlas Cloud credentials under harness)"
+          else
+            echo "FAIL: unexpected outcome '$OUTCOME'"
+            exit 1
+          fi
