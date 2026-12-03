@@ -1,0 +1,51 @@
+name: Test basic setup
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      # atlas-action requires the `atlas` CLI on PATH (the action's final step
+      # runs `atlas-action --version`, which looks up `atlas`). Provide a stub.
+      - name: Provide stub atlas CLI on PATH
+        run: |
+          mkdir -p "$RUNNER_TEMP/fake-atlas"
+          cat > "$RUNNER_TEMP/fake-atlas/atlas" <<'EOF'
+          #!/bin/sh
+          echo "atlas version v0.30.0"
+          echo "https://github.com/ariga/atlas/releases/tag/v0.30.0"
+          exit 0
+          EOF
+          chmod +x "$RUNNER_TEMP/fake-atlas/atlas"
+          echo "$RUNNER_TEMP/fake-atlas" >> "$GITHUB_PATH"
+      - id: action
+        uses: .
+      - name: Assert atlas-action binary installed and on PATH
+        run: |
+          echo "PATH: $PATH"
+          if [ ! -x "$HOME/atlas-action/atlas-action" ]; then
+            echo "FAIL: $HOME/atlas-action/atlas-action not found or not executable"
+            ls -la "$HOME/atlas-action" || true
+            exit 1
+          fi
+          if ! command -v atlas-action >/dev/null 2>&1; then
+            echo "FAIL: atlas-action not on PATH"
+            exit 1
+          fi
+          echo "resolved: $(command -v atlas-action)"
+          VERSION_OUT="$(atlas-action --version 2>&1)"
+          echo "version: $VERSION_OUT"
+          if [ -z "$VERSION_OUT" ]; then
+            echo "FAIL: empty --version output"
+            exit 1
+          fi
+          echo "PASS"
+      - name: Assert ATLAS_ACTION_LOCAL is set
+        run: |
+          echo "ATLAS_ACTION_LOCAL=$ATLAS_ACTION_LOCAL"
+          if [ "$ATLAS_ACTION_LOCAL" != "1" ]; then
+            echo "FAIL: expected ATLAS_ACTION_LOCAL=1"
+            exit 1
+          fi
+          echo "PASS"
