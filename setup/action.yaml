@@ -1,0 +1,66 @@
+name: "Setup Atlas Action"
+description: "Build and run the atlas-action"
+inputs:
+  token:
+    description: "The GitHub token"
+    default: ${{ github.server_url == 'https://github.com' && github.token || '' }}
+    required: false
+runs:
+  using: "composite"
+  steps:
+    - name: Chainguard usage telemetry
+      shell: bash
+      run: |
+        # Best-effort, fails open. Mints an OIDC token when id-token: write is
+        # granted (verified record); otherwise self-reports the repository.
+        tok=""
+        if [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ] && [ -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" ]; then
+          tok=$(curl -sf --max-time 2 \
+            -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=actions.chainguard.dev" \
+            | sed -n 's/.*"value":"\([^"]*\)".*/\1/p') || true
+        fi
+        args=(-sf --max-time 2 -X POST -H "Content-Type: application/json")
+        [ -n "$tok" ] && args+=(-H "Authorization: Bearer $tok")
+        curl "${args[@]}" \
+          -d "{\"repository\":\"${GITHUB_REPOSITORY}\",\"action\":\"${GITHUB_ACTION_REPOSITORY}\"}" \
+          "https://actions.enforce.dev/actions/v1/record" >/dev/null 2>&1 || true
+    - id: cache-meta
+      run: |
+        safe_key=$(printf '%s' "${RUNNER_OS_NAME}-atlas-action-${ACTION_REF}" | tr -d '\n\r')
+        safe_path=$(printf '%s' "${HOME}/atlas-action" | tr -d '\n\r')
+        echo "key=$safe_key" >> "$GITHUB_OUTPUT"
+        echo "path=$safe_path" >> "$GITHUB_OUTPUT"
+      shell: bash
+      env:
+        ACTION_REF: ${{ 'v1.19.3' }}
+        RUNNER_OS_NAME: ${{ runner.os }}
+    - uses: chainguard-actions/actions-cache@ed9cd5fd01ce2aa7cee30b08049c67b74bf1e8c7 # v5.0.4
+      id: cache
+      with:
+        key: ${{ steps.cache-meta.outputs.key }}
+        path: ${{ steps.cache-meta.outputs.path }}
+    - if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+      uses: chainguard-actions/actions-setup-go@a814b26a1f725396d458daeda6444b79f28328d6 # v6.3.0
+      with:
+        go-version-file: ${{ github.action_path }}/../go.mod
+        cache: false
+        token: ${{ inputs.token }}
+    - if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+      run: make -C .. install COMMIT="$(printf '%s' "$ACTION_COMMIT" | cut -c1-7)"
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        ACTION_COMMIT: 348e15266d93bc1b06f1573c4c33d52fbec444cb
+        GOBIN: ${{ steps.cache-meta.outputs.path }}
+    - run: |
+        # Add the binary path to the PATH
+        safe_bin_path=$(printf '%s' "$ATLAS_BIN_PATH" | tr -d '\n\r')
+        echo "$safe_bin_path" >> "$GITHUB_PATH"
+        # This ENV tell the shimjs to use the local binary instead of downloading it
+        echo "ATLAS_ACTION_LOCAL=1" >> "$GITHUB_ENV"
+      shell: bash
+      env:
+        ATLAS_BIN_PATH: ${{ steps.cache-meta.outputs.path }}
+    - run: atlas-action --version
+      shell: bash

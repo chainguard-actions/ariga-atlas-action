@@ -1,0 +1,17 @@
+{
+  "owner": "ariga",
+  "repo": "atlas-action",
+  "version": "v1.19.3",
+  "path": "create-repo",
+  "commit_sha": "348e15266d93bc1b06f1573c4c33d52fbec444cb",
+  "url": "https://github.com/ariga/atlas-action",
+  "policy_sha": "374911c4be584df24e6da57af2d990570ef0f859",
+  "test_policy_sha": "843adf9e4b8f85d0c08b27b9d0b09dd094b54702",
+  "test_agent_version": "2",
+  "harden_agent_version": "2",
+  "node_artifact": {
+    "gcs_uri": "gs://patch-actions-node-artifacts/node-artifacts/ariga/atlas-action/v1.19.3/sha256-9addb4c7f3afa99b03f24f9e05cb87d274a63ae9ba30c94f02c75e85d133e9de.tar.gz",
+    "sha256": "9addb4c7f3afa99b03f24f9e05cb87d274a63ae9ba30c94f02c75e85d133e9de",
+    "size_bytes": 29
+  }
+}
