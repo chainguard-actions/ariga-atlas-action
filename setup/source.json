@@ -1,0 +1,12 @@
+{
+  "owner": "ariga",
+  "repo": "atlas-action",
+  "version": "v1.19.4",
+  "path": "setup",
+  "commit_sha": "166a26c99612b9967710446c642f83ee4f208800",
+  "url": "https://github.com/ariga/atlas-action",
+  "policy_sha": "374911c4be584df24e6da57af2d990570ef0f859",
+  "test_policy_sha": "843adf9e4b8f85d0c08b27b9d0b09dd094b54702",
+  "test_agent_version": "2",
+  "harden_agent_version": "2"
+}
